@@ -4,13 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fire Load Map · คณะสาธารณสุขศาสตร์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  body { margin:0; min-height:100vh; display:grid; place-items:center;
-         background:linear-gradient(#bfe6ff,#eef9ff 70%); font-family:"Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif; color:#33404f; }
-  main { box-sizing:border-box; width:min(1000px,100%); text-align:center; padding:24px 12px; }
-  h1 { margin:0; font-size:clamp(22px,4vw,34px); }
-  p { margin:6px 0 0; color:#5b6878; }
-  svg { width:100%; height:auto; display:block; }
+  :root { --ink:#2b3a4a; --mute:#5b6878; --brand:#e2552b; --brand-d:#bf4320; --display:"Prompt","IBM Plex Sans Thai","Leelawadee UI",sans-serif; }
+  body { margin:0; min-height:100vh; display:grid; place-items:start center;
+         background:linear-gradient(#bfe6ff,#eef9ff 70%) fixed; color:var(--ink);
+         font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif; -webkit-font-smoothing:antialiased; }
+  main { box-sizing:border-box; width:min(1000px,100%); text-align:center; padding:28px 12px 40px; }
+  .eyebrow { display:inline-block; font-size:13px; font-weight:600; letter-spacing:.08em; color:var(--brand-d);
+             background:#fff8; border:1px solid #fff; border-radius:999px; padding:3px 12px; margin-bottom:8px; }
+  h1 { margin:0; font-family:var(--display); font-weight:700; font-size:clamp(28px,5vw,44px); line-height:1.15; letter-spacing:.01em; }
+  h1 span { color:var(--brand); }
+  #hint { display:inline-block; margin:12px 0 0; padding:6px 16px; border-radius:999px; background:#fffc; color:var(--mute);
+          font-size:15px; box-shadow:0 2px 8px rgba(60,80,110,.08); }
+  svg { width:100%; height:auto; display:block; font-family:inherit; }
   [hidden] { display:none !important; }
   .bld { transition:transform .25s ease; cursor:pointer; outline:none; }
   .bld:hover, .bld:focus-visible { transform:translateY(-6px); }
@@ -18,31 +27,39 @@
   #floors:not(.open) .floor { transform:translateY(var(--d)); }
   .slab { transition:transform .2s ease, filter .2s; }
   .floor:hover .slab, .floor:focus-visible .slab { transform:translateY(-5px); filter:brightness(1.04) drop-shadow(0 4px 6px rgba(60,80,110,.25)); }
-  .flabel { font-size:15px; font-weight:700; fill:#33404f; }
+  .flabel { font-family:var(--display); font-size:16px; font-weight:600; fill:var(--ink); }
   .room { cursor:pointer; outline:none; transition:transform .15s ease; }
   .room:hover, .room:focus-visible { transform:translateY(-4px); filter:brightness(.95); }
   .room.sel polygon:first-of-type { fill:#ffd36b; stroke:#ffd36b; }
-  .rlabel { font-size:8px; fill:#6b5a44; text-anchor:middle; pointer-events:none; }
-  #card { margin:12px auto 0; max-width:520px; text-align:left; background:#fff; border-radius:16px; padding:16px 20px;
-          box-shadow:0 6px 20px rgba(60,80,110,.15); }
-  #card h2 { margin:0 0 4px; font-size:20px; }
-  #card dl { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:10px 0 0; }
-  #card dt { color:#5b6878; } #card dd { margin:0; font-variant-numeric:tabular-nums; }
+  .rlabel { font-size:8px; font-weight:500; fill:#6b5a44; text-anchor:middle; pointer-events:none; }
+  .tools { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:44px; margin:14px 0 4px; }
+  .zoom { display:flex; gap:6px; margin-left:auto; }
+  button { font:inherit; font-weight:500; min-height:40px; border:1px solid #fff; border-radius:999px; padding:0 16px; background:#fff;
+           color:var(--ink); cursor:pointer; box-shadow:0 2px 8px rgba(60,80,110,.12); transition:background .15s, transform .15s; }
+  button:hover { background:#f4f9ff; transform:translateY(-1px); }
+  button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+  .zoom button { width:40px; padding:0; font-size:20px; line-height:1; }
   #floorView { touch-action:pan-x pan-y; cursor:grab; }   /* one finger scrolls the page; two fingers handled in JS */
-  .zhint { font-size:.8rem; color:#7a6a58; margin:.2rem 0 0; text-align:center; }
   #floorView.dragging { cursor:grabbing; }
-  .zoom { display:flex; gap:6px; justify-content:flex-end; margin-top:8px; }
-  .zoom button { width:40px; height:40px; padding:0; font-size:20px; line-height:1; }
-  .badge { display:inline-block; padding:2px 10px; border-radius:999px; background:#e7ebf0; color:#45505e; font-size:14px; }
-  .bar { display:flex; gap:10px; justify-content:center; align-items:center; min-height:40px; margin-top:8px; }
-  button { font:inherit; border:0; border-radius:999px; padding:8px 16px; background:#33404f; color:#fff; cursor:pointer; }
-  button:focus-visible { outline:3px solid #f36b3b; outline-offset:2px; }
-  @media (prefers-reduced-motion:reduce) { .bld, .floor, .slab { transition:none; } }
+  .zhint { font-size:13px; color:var(--mute); margin:4px 0 0; }
+  #card { margin:16px auto 0; max-width:520px; text-align:left; background:#fff; border-radius:20px; overflow:hidden;
+          box-shadow:0 10px 30px rgba(60,80,110,.18); border-top:5px solid var(--brand); padding:18px 22px 20px; }
+  #card h2 { margin:0; font-family:var(--display); font-weight:600; font-size:26px; line-height:1.2; }
+  #card h2 + div { color:var(--mute); margin-top:2px; }
+  #card dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0 0; }
+  #card dl > div { background:#f2f7fc; border-radius:12px; padding:10px 12px; }
+  #card dl > div.wide { grid-column:1 / -1; }
+  #card dt { font-size:13px; color:var(--mute); }
+  #card dd { margin:2px 0 0; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; }
+  #card p { font-size:13px; color:var(--mute); margin:10px 0 0; }
+  .badge { display:inline-block; padding:2px 12px; border-radius:999px; background:#e7ebf0; color:#45505e; font-size:14px; font-weight:500; }
+  @media (prefers-reduced-motion:reduce) { .bld, .floor, .slab, button { transition:none; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Fire Load Map</h1>
+  <div class="eyebrow">คณะสาธารณสุขศาสตร์</div>
+  <h1>Fire Load <span>Map</span></h1>
   <p id="hint">คณะสาธารณสุขศาสตร์ · แตะตึกเพื่อดูแต่ละชั้น</p>
   <svg id="bldView" viewBox="0 0 1000 720" role="img" aria-label="ภาพการ์ตูนตึกคณะสาธารณสุขศาสตร์ 5 ชั้น">
     <g fill="#fff" opacity=".9"><ellipse cx="160" cy="90" rx="60" ry="18"/><ellipse cx="200" cy="78" rx="38" ry="18"/>
@@ -626,11 +643,12 @@
 <polygon points="471.5,49.1 276.0,162.0 276.0,153.6 471.5,40.7" fill="#e2cfad" stroke="#e2cfad" stroke-width=".6" stroke-linejoin="round"/>
 <text x="266.0" y="166.0" text-anchor="end" class="flabel">ชั้น 5</text></g></g>
   </svg>
+  <div class="tools"><button id="back" hidden>← ย้อนกลับ</button>
   <div id="zoom" class="zoom" hidden>
     <button type="button" data-z="in" aria-label="ซูมเข้า">+</button>
     <button type="button" data-z="out" aria-label="ซูมออก">−</button>
     <button type="button" data-z="reset" aria-label="กลับขนาดเดิม">⟲</button>
-  </div>
+  </div></div>
   <p id="zhint" class="zhint" hidden>ซูม: Ctrl + ลูกกลิ้ง หรือปุ่ม + − · มือถือใช้สองนิ้ว · ลากเพื่อเลื่อนแผนที่</p>
   <svg id="floorView" viewBox="0 0 1000 720" hidden aria-label="ห้องในชั้นที่เลือก · ลากเพื่อเลื่อน Ctrl + ลูกกลิ้งเพื่อซูม">
 <g class="fview" data-floor="1" hidden><polygon points="62.0,139.6 938.0,139.6 938.0,326.8 62.0,326.8" fill="#e9e4d6" stroke="#e9e4d6" stroke-width=".6" stroke-linejoin="round"/>
@@ -3318,7 +3336,6 @@
 <text x="860.0" y="500.6" class="rlabel">PH503</text>
 <text x="491.0" y="477.2" class="rlabel">PH504</text></g>
   </svg>
-  <div class="bar"><button id="back" hidden>← ย้อนกลับ</button></div>
   <section id="card" hidden aria-live="polite"></section>
 </main>
 <script>
@@ -3351,10 +3368,10 @@ function pickRoom(g) {
   const area = r.w && r.d ? r.w * r.d : null;
   const card = $('card');
   card.innerHTML = '<h2></h2><div></div><dl>' +
-    '<dt>ชั้น</dt><dd>' + floor + '</dd>' +
-    '<dt>ขนาด</dt><dd>' + fmt(r.w) + ' × ' + fmt(r.d) + ' ม.</dd>' +
-    '<dt>พื้นที่</dt><dd>' + fmt(area) + ' ตร.ม.</dd>' +
-    '<dt>ไฟโหลด</dt><dd><span class="badge">ยังไม่มีข้อมูลสิ่งของ</span></dd></dl>' +
+    '<div><dt>ชั้น</dt><dd>' + floor + '</dd></div>' +
+    '<div><dt>พื้นที่</dt><dd>' + fmt(area) + ' ตร.ม.</dd></div>' +
+    '<div class="wide"><dt>ขนาด</dt><dd>' + fmt(r.w) + ' × ' + fmt(r.d) + ' ม.</dd></div>' +
+    '<div class="wide"><dt>ไฟโหลด</dt><dd><span class="badge">ยังไม่มีข้อมูลสิ่งของ</span></dd></div></dl>' +
     (r.approx ? '<p>ไม่มีห้องนี้บนป้ายผังตึก ตำแหน่งบนแผนที่เป็นค่าประมาณ</p>' : '');
   card.querySelector('h2').textContent = r.id;          // textContent: names come from the spreadsheet
   card.querySelector('div').textContent = r.name;
