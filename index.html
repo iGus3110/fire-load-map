@@ -38,6 +38,8 @@
            color:var(--ink); cursor:pointer; box-shadow:0 2px 8px rgba(60,80,110,.12); transition:background .15s, transform .15s; }
   button:hover { background:#f4f9ff; transform:translateY(-1px); }
   button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+  .fbtns { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:4px 0 8px; }
+  .fbtns button { min-height:48px; padding:0 4px; font-family:var(--display); font-weight:600; }
   .zoom button { width:40px; padding:0; font-size:20px; line-height:1; }
   #floorView { touch-action:pan-x pan-y; cursor:grab; }   /* one finger scrolls the page; two fingers handled in JS */
   #floorView.dragging { cursor:grabbing; }
@@ -649,6 +651,9 @@
     <button type="button" data-z="out" aria-label="ซูมออก">−</button>
     <button type="button" data-z="reset" aria-label="กลับขนาดเดิม">⟲</button>
   </div></div>
+  <div id="fbtns" class="fbtns" role="group" aria-label="เลือกชั้น" hidden>
+    <button type="button" data-f="1">ชั้น 1</button><button type="button" data-f="2">ชั้น 2</button><button type="button" data-f="3">ชั้น 3</button><button type="button" data-f="4">ชั้น 4</button><button type="button" data-f="5">ชั้น 5</button>
+  </div>
   <p id="zhint" class="zhint" hidden>ซูม: Ctrl + ลูกกลิ้ง หรือปุ่ม + − · มือถือใช้สองนิ้ว · ลากเพื่อเลื่อนแผนที่</p>
   <svg id="floorView" viewBox="0 0 1000 720" hidden aria-label="ห้องในชั้นที่เลือก · ลากเพื่อเลื่อน Ctrl + ลูกกลิ้งเพื่อซูม">
 <g class="fview" data-floor="1" hidden><polygon points="62.0,139.6 938.0,139.6 938.0,326.8 62.0,326.8" fill="#e9e4d6" stroke="#e9e4d6" stroke-width=".6" stroke-linejoin="round"/>
@@ -3348,7 +3353,7 @@ const HINT = { building: 'คณะสาธารณสุขศาสตร์
 function go(to) {
   level = to;
   show($('bldView'), to === 'building'); show(floorsEl, to === 'floors'); show(fv, to === 'floor');
-  show($('back'), to !== 'building'); show($('card'), false); show($('zoom'), to === 'floor'); show($('zhint'), to === 'floor');
+  show($('back'), to !== 'building'); show($('card'), false); show($('zoom'), to === 'floor'); show($('zhint'), to === 'floor'); show($('fbtns'), to === 'floors');
   if (to === 'floor') resetView();
   fv.querySelectorAll('.room.sel').forEach(r => r.classList.remove('sel'));
   $('hint').textContent = to === 'floor' ? 'ชั้น ' + floor + ' · แตะห้องที่ต้องการดู (ตำแหน่งตามป้ายผังตึก)' : HINT[to];
@@ -3385,6 +3390,7 @@ const act = (el, fn) => {
 act(document.querySelector('.bld'), () => go('floors'));
 floorsEl.querySelectorAll('.floor').forEach(g => act(g, () => pickFloor(g.dataset.floor)));
 fv.querySelectorAll('.room').forEach(g => act(g, () => pickRoom(g)));
+$('fbtns').querySelectorAll('button').forEach(b => b.addEventListener('click', () => pickFloor(b.dataset.f)));
 $('back').addEventListener('click', () => go(level === 'floor' ? 'floors' : 'building'));
 
 // ---- zoom & pan on the floor map: changes the SVG viewBox, so text and lines stay sharp ----
