@@ -13,13 +13,11 @@
          background:linear-gradient(#bfe6ff,#eef9ff 70%) fixed; color:var(--ink);
          font-family:"IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif; -webkit-font-smoothing:antialiased; }
   main { box-sizing:border-box; width:min(1000px,100%); text-align:center; padding:28px 12px 40px; }
-  .eyebrow { display:inline-block; font-size:13px; font-weight:600; letter-spacing:.08em; color:var(--brand-d);
-             background:#fff8; border:1px solid #fff; border-radius:999px; padding:3px 12px; margin-bottom:8px; }
   h1 { margin:0; font-family:var(--display); font-weight:700; font-size:clamp(28px,5vw,44px); line-height:1.15; letter-spacing:.01em; }
   h1 span { color:var(--brand); }
-  #hint { display:inline-block; margin:12px 0 0; padding:6px 16px; border-radius:999px; background:#fffc; color:var(--mute);
-          font-size:15px; box-shadow:0 2px 8px rgba(60,80,110,.08); }
+  #hint { margin:6px 0 0; color:var(--mute); font-size:15px; }
   svg { width:100%; height:auto; display:block; font-family:inherit; }
+  #floors { max-width:600px; margin:0 auto; }
   [hidden] { display:none !important; }
   .bld { transition:transform .25s ease; cursor:pointer; outline:none; }
   .bld:hover, .bld:focus-visible { transform:translateY(-6px); }
@@ -38,12 +36,9 @@
            color:var(--ink); cursor:pointer; box-shadow:0 2px 8px rgba(60,80,110,.12); transition:background .15s, transform .15s; }
   button:hover { background:#f4f9ff; transform:translateY(-1px); }
   button:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
-  .fbtns { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:4px 0 8px; }
-  .fbtns button { min-height:48px; padding:0 4px; font-family:var(--display); font-weight:600; }
   .zoom button { width:40px; padding:0; font-size:20px; line-height:1; }
   #floorView { touch-action:pan-x pan-y; cursor:grab; }   /* one finger scrolls the page; two fingers handled in JS */
   #floorView.dragging { cursor:grabbing; }
-  .zhint { font-size:13px; color:var(--mute); margin:4px 0 0; }
   #card { margin:16px auto 0; max-width:520px; text-align:left; background:#fff; border-radius:20px; overflow:hidden;
           box-shadow:0 10px 30px rgba(60,80,110,.18); border-top:5px solid var(--brand); padding:18px 22px 20px; }
   #card h2 { margin:0; font-family:var(--display); font-weight:600; font-size:26px; line-height:1.2; }
@@ -60,7 +55,6 @@
 </head>
 <body>
 <main>
-  <div class="eyebrow">คณะสาธารณสุขศาสตร์</div>
   <h1>Fire Load <span>Map</span></h1>
   <p id="hint">คณะสาธารณสุขศาสตร์ · แตะตึกเพื่อดูแต่ละชั้น</p>
   <svg id="bldView" viewBox="0 0 1000 720" role="img" aria-label="ภาพการ์ตูนตึกคณะสาธารณสุขศาสตร์ 5 ชั้น">
@@ -509,7 +503,7 @@
 <path d="M606.1,599.8 Q620.1,593.8 632.1,611.8 Q623.1,600.8 606.1,599.8" fill="#4aa851"/>
     </g>
   </svg>
-  <svg id="floors" viewBox="0 0 1000 720" hidden aria-label="ชั้น 1 ถึง 5 ของตึก">
+  <svg id="floors" viewBox="190 25 540 565" hidden aria-label="ชั้น 1 ถึง 5 ของตึก">
 <g class="floor" style="--d:0px" data-floor="1" tabindex="0" role="button" aria-label="ชั้น 1"><g class="slab"><polygon points="470.0,330.0 510.2,353.2 316.2,465.2 276.0,442.0" fill="#f6d7b0" stroke="#f6d7b0" stroke-width=".6" stroke-linejoin="round"/>
 <polygon points="276.0,444.8 316.2,468.0 316.2,465.2 276.0,442.0" fill="#e3b98c" stroke="#e3b98c" stroke-width=".6" stroke-linejoin="round"/>
 <polygon points="510.2,356.0 316.2,468.0 316.2,465.2 510.2,353.2" fill="#cfa577" stroke="#cfa577" stroke-width=".6" stroke-linejoin="round"/>
@@ -651,10 +645,6 @@
     <button type="button" data-z="out" aria-label="ซูมออก">−</button>
     <button type="button" data-z="reset" aria-label="กลับขนาดเดิม">⟲</button>
   </div></div>
-  <div id="fbtns" class="fbtns" role="group" aria-label="เลือกชั้น" hidden>
-    <button type="button" data-f="1">ชั้น 1</button><button type="button" data-f="2">ชั้น 2</button><button type="button" data-f="3">ชั้น 3</button><button type="button" data-f="4">ชั้น 4</button><button type="button" data-f="5">ชั้น 5</button>
-  </div>
-  <p id="zhint" class="zhint" hidden>ซูม: Ctrl + ลูกกลิ้ง หรือปุ่ม + − · มือถือใช้สองนิ้ว · ลากเพื่อเลื่อนแผนที่</p>
   <svg id="floorView" viewBox="0 0 1000 720" hidden aria-label="ห้องในชั้นที่เลือก · ลากเพื่อเลื่อน Ctrl + ลูกกลิ้งเพื่อซูม">
 <g class="fview" data-floor="1" hidden><polygon points="62.0,139.6 938.0,139.6 938.0,326.8 62.0,326.8" fill="#e9e4d6" stroke="#e9e4d6" stroke-width=".6" stroke-linejoin="round"/>
 <polygon points="62.0,130.0 221.0,130.0 221.0,590.8 62.0,590.8" fill="#f6d7b0" stroke="#f6d7b0" stroke-width=".6" stroke-linejoin="round"/>
@@ -3353,7 +3343,7 @@ const HINT = { building: 'คณะสาธารณสุขศาสตร์
 function go(to) {
   level = to;
   show($('bldView'), to === 'building'); show(floorsEl, to === 'floors'); show(fv, to === 'floor');
-  show($('back'), to !== 'building'); show($('card'), false); show($('zoom'), to === 'floor'); show($('zhint'), to === 'floor'); show($('fbtns'), to === 'floors');
+  show($('back'), to !== 'building'); show($('card'), false); show($('zoom'), to === 'floor');
   if (to === 'floor') resetView();
   fv.querySelectorAll('.room.sel').forEach(r => r.classList.remove('sel'));
   $('hint').textContent = to === 'floor' ? 'ชั้น ' + floor + ' · แตะห้องที่ต้องการดู (ตำแหน่งตามป้ายผังตึก)' : HINT[to];
@@ -3390,7 +3380,6 @@ const act = (el, fn) => {
 act(document.querySelector('.bld'), () => go('floors'));
 floorsEl.querySelectorAll('.floor').forEach(g => act(g, () => pickFloor(g.dataset.floor)));
 fv.querySelectorAll('.room').forEach(g => act(g, () => pickRoom(g)));
-$('fbtns').querySelectorAll('button').forEach(b => b.addEventListener('click', () => pickFloor(b.dataset.f)));
 $('back').addEventListener('click', () => go(level === 'floor' ? 'floors' : 'building'));
 
 // ---- zoom & pan on the floor map: changes the SVG viewBox, so text and lines stay sharp ----
