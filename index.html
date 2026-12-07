@@ -44,12 +44,23 @@
   .badge.lo { background:#2f8f5b; color:#fff; } .badge.mid { background:#c98a0c; color:#fff; } .badge.hi { background:#cf3b2b; color:#fff; }
   .slabel { font-size:7px; font-weight:600; fill:#4d6b80; text-anchor:middle; pointer-events:none; }
   .slabel.fire_stair { fill:#1f7a3a; } .slabel.lift { fill:#5e5277; } .slabel.stair { fill:#8a6a3c; }
-  .tank { cursor:pointer; outline:none; } .tank:hover circle, .tank:focus-visible circle { stroke:#2b3a4a; stroke-width:2.5; }
-  .tank text { font-size:8px; font-weight:700; fill:#fff; text-anchor:middle; pointer-events:none; }
+  .tank { cursor:pointer; outline:none; filter:drop-shadow(0 1.5px 2px rgba(30,45,60,.32)); }
+  .tank circle { transition:transform .15s, stroke-width .15s; transform-box:fill-box; transform-origin:center; }
+  .tank:hover circle, .tank:focus-visible circle { stroke:#1f2d3d; stroke-width:2.5; transform:scale(1.16); }
+  .tank path { pointer-events:none; }
   .legend .svc::before { border-radius:3px; }
   .legend .toilet::before { background:#d9ecf8; border-color:#b5d3e8; } .legend .fire_stair::before { background:#c9efd1; border-color:#8fd19e; }
   .legend .lift::before { background:#e6e1ef; border-color:#c9c0da; }
-  .legend .tankk::before { background:#d8352a; border-color:#d8352a; border-radius:50%; } .legend .tankdue::before { background:#f0a020; border-color:#f0a020; border-radius:50%; }
+  .legend .tankok::before { background:#2f8f5b; border-color:#2f8f5b; border-radius:50%; }
+  .legend .tankdue::before { background:#e68a00; border-color:#e68a00; border-radius:50%; }
+  .legend .tankbad::before { background:#cf3b2b; border-color:#cf3b2b; border-radius:50%; }
+  #tankBar { margin:8px auto 0; max-width:640px; padding:8px 14px; border-radius:14px; background:#fffc; font-size:13px; color:var(--ink);
+              display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; box-shadow:0 2px 10px rgba(60,80,110,.08); }
+  #tankBar strong { font-weight:600; }
+  #card .cta { display:inline-block; margin-top:12px; padding:9px 16px; border-radius:999px; background:var(--brand); color:#fff;
+                text-decoration:none; font-size:14px; font-weight:600; box-shadow:0 2px 8px rgba(232,83,46,.28); }
+  #card .cta:hover { background:#d44622; }
+  #card .fail-list { margin:4px 0 0; padding-left:18px; color:#b3261e; font-size:14px; font-weight:500; }
   .rlabel { font-size:8px; font-weight:500; fill:#6b5a44; text-anchor:middle; pointer-events:none; }
   .tools { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:44px; margin:14px 0 4px; }
   .zoom { display:flex; gap:6px; margin-left:auto; }
@@ -4181,15 +4192,17 @@
   </svg>
   <p id="legend" class="legend" hidden></p>
   <p id="svcLegend" class="legend" hidden><span class="toilet">ห้องน้ำ</span><span class="fire_stair">ทางหนีไฟ</span><span class="lift">ลิฟต์</span>
-    <span class="tankk">ถังดับเพลิง (ตรวจแล้ว)</span><span class="tankdue">ถังที่ต้องตรวจ/แก้ไข</span></p>
+    <span class="tankok">ถังดับเพลิง (ผ่าน)</span><span class="tankdue">รอตรวจ/เลยกำหนด</span><span class="tankbad">ต้องแก้ไข</span></p>
+  <div id="tankBar" hidden></div>
   <section id="summary" class="summary"><h2>ภาพรวมทั้งตึก</h2><p class="legend" id="sumLegend"></p><p id="sumNote"></p></section>
   <section id="card" hidden aria-live="polite"></section>
 </main>
 <script>
 const ROOMS = {"1": [{"id": "PH101", "name": "ห้องประชุม", "w": 10.5, "d": 9, "approx": false}, {"id": "PH102", "name": "ห้องประชุม", "w": 6, "d": 5.5, "approx": false}, {"id": "PH103_1", "name": "คณบดีคณะสาธารณสุขศาสตร์", "w": 5.5, "d": 5.5, "approx": false}, {"id": "PH103_2", "name": "คณบดีคณะสาธารณสุขศาสตร์", "w": 5.5, "d": 5.5, "approx": false}, {"id": "PH104", "name": "เลขานุการคณบดี", "w": 4.5, "d": 5.5, "approx": false}, {"id": "PH105", "name": "รองคณบดีฝ่ายบริหาร", "w": 2.5, "d": 5.5, "approx": false}, {"id": "PH106", "name": "รองคณบดีฝ่ายอำนวยการ", "w": 4, "d": 5.5, "approx": false}, {"id": "PH107", "name": "รองคณบดีฝ่ายแผนและนโยบาย", "w": 4, "d": 5.5, "approx": false}, {"id": "PH108", "name": "รองคณบดีฝ่ายบัณฑิตศึกษา", "w": 6, "d": 5.5, "approx": false}, {"id": "PH109", "name": "รองคณบดีฝ่ายวิชาการ", "w": 5, "d": 5.5, "approx": false}, {"id": "PH110", "name": "ห้องประชุม", "w": 3, "d": 5, "approx": false}, {"id": "PH111", "name": "สำนักงานเลขานุการคณะสาธารณสุขศาสตร์", "w": 39.5, "d": 5, "approx": false}, {"id": "PH112", "name": "งานอาคารและสถานที่", "w": 3.5, "d": 5, "approx": false}, {"id": "PH113", "name": "งานผลิตเอกสาร", "w": 10.5, "d": 4.5, "approx": false}, {"id": "PH114", "name": "ฝ่ายวิชาการ", "w": 10.5, "d": 8, "approx": false}, {"id": "PH115", "name": "หัวหน้าสำนักงานเลขานุการคณะ", "w": 10.5, "d": 4, "approx": false}, {"id": "PH116_1", "name": "ห้องเก็บพัสดุ", "w": 4, "d": 3.5, "approx": false}, {"id": "PH116_2", "name": "ห้องเก็บพัสดุ", "w": 4.75, "d": 3.5, "approx": false}, {"id": "PH116_3", "name": "ห้องเก็บพัสดุ", "w": 4.5, "d": 4, "approx": false}, {"id": "PH117", "name": "ผู้ช่วยคณบดีฝ่ายสารสนเทศและวิเทศสัมพันธ์", "w": 3.75, "d": 4, "approx": false}, {"id": "PH118", "name": "ผู้ช่วยคณบดีฝ่ายกิจการนิสิต", "w": 3.75, "d": 4, "approx": false}, {"id": "PH119", "name": "ผู้ช่วยคณบดีฝ่ายวิจัย", "w": 4.5, "d": 3.5, "approx": false}, {"id": "PH120", "name": "ผู้ช่วยคณบดีฝ่ายประกันคุณภาพการศึกษา", "w": 4.25, "d": 3.5, "approx": false}, {"id": "PH121", "name": "ห้องสัมมนา", "w": 10.5, "d": 22.7, "approx": false}, {"id": "PH122", "name": "ห้องผู้เชี่ยวชาญ", "w": 7, "d": 4, "approx": false}, {"id": "PH123", "name": "ห้องประชุม", "w": 7, "d": 4, "approx": false}, {"id": "PH124", "name": "ห้องเกียรติยศ", "w": 11, "d": 12, "approx": false}, {"id": "PH125", "name": "ห้องส่งเสริมสุขภาพ", "w": 7, "d": 8, "approx": false}, {"id": "PH126", "name": "ห้องเกียรติประวัติพระบิดา", "w": 11, "d": 12, "approx": false}, {"id": "PH127", "name": "ห้องสโมสรนิสิต", "w": 10.5, "d": 8, "approx": false}, {"id": "PH128", "name": "ห้องปฏิบัติการคอมพิวเตอร์", "w": 10.5, "d": 12, "approx": false}, {"id": "PH129", "name": "ห้องปฐมพยาบาล", "w": 10.5, "d": 4, "approx": false}, {"id": "PH130_1", "name": "ห้องผู้เชี่ยวชาญ", "w": 5.25, "d": 8.5, "approx": false}, {"id": "PH130_2", "name": "ห้องผู้เชี่ยวชาญ", "w": 5.25, "d": 8.5, "approx": false}, {"id": "PH130_3", "name": "ห้องผู้เชี่ยวชาญ", "w": 7, "d": 8.5, "approx": false}, {"id": "WC1-1", "name": "ห้องน้ำ ฝั่งซ้าย", "w": 10, "d": 7.5, "approx": false}, {"id": "WC1-2", "name": "ห้องน้ำ ฝั่งขวา", "w": 10, "d": 7.5, "approx": false}, {"id": "WC1-3", "name": "ห้องน้ำ มุมล่างขวา", "w": 10.5, "d": 6.5, "approx": false}], "2": [{"id": "PH201", "name": "ห้องบรรยาย", "w": 11, "d": 24, "approx": false}, {"id": "PH202", "name": "ห้องบรรยาย", "w": 23, "d": 10.6, "approx": false}, {"id": "PH203", "name": "ห้องบรรยาย", "w": 23, "d": 10.6, "approx": false}, {"id": "PH204", "name": "ห้องบรรยาย", "w": 11, "d": 24, "approx": false}, {"id": "PH205", "name": "ห้องบรรยาย", "w": 11, "d": 24, "approx": false}, {"id": "PH206", "name": "ห้องบรรยาย", "w": 7, "d": 12, "approx": false}, {"id": "PH207", "name": "ห้องบรรยาย", "w": 7, "d": 12, "approx": false}, {"id": "PH208", "name": "ห้องพักอาจารย์", "w": 5.5, "d": 4, "approx": false}, {"id": "PH209", "name": "ห้องบรรยาย", "w": 7, "d": 12, "approx": false}, {"id": "PH210", "name": "ห้องบรรยาย", "w": 11, "d": 24, "approx": false}, {"id": "PH211", "name": "ห้องบรรยาย", "w": 7, "d": 12, "approx": false}, {"id": "PH212", "name": "ห้องพักอาจารย์", "w": 5.5, "d": 4, "approx": false}, {"id": "WC2-1", "name": "ห้องน้ำ ฝั่งซ้าย", "w": 10, "d": 7.5, "approx": false}, {"id": "WC2-2", "name": "ห้องน้ำ ฝั่งขวา", "w": 10, "d": 7.5, "approx": false}], "3": [{"id": "PH Zone A1", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4.2, "approx": false}, {"id": "PH Zone A2", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone A3", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone A4", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone A5", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone A6", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4.2, "approx": false}, {"id": "PH Zone A7", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone A8", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone A9", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone A10", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone B1", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B2", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B3", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B4", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B5", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B6", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B7", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B8", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B9", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B10", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.6, "approx": false}, {"id": "PH Zone B11", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B12", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B13", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B14", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B15", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B16", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B17", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B18", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B19", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B20", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B21", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone B22", "name": "ห้องพักอาจารย์", "w": 3.9, "d": 4.7, "approx": false}, {"id": "PH Zone C1", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4.2, "approx": false}, {"id": "PH Zone C2", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone C3", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone C4", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone C5", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone C6", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4.2, "approx": false}, {"id": "PH Zone C7", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone C8", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone C9", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH Zone C10", "name": "ห้องพักอาจารย์", "w": 4.7, "d": 4, "approx": false}, {"id": "PH301", "name": "ห้องบรรยาย", "w": 11, "d": 8, "approx": false}, {"id": "PH302", "name": "ห้องบรรยาย", "w": 11, "d": 8, "approx": false}, {"id": "PH303", "name": "ห้องบรรยาย", "w": 11, "d": 8, "approx": false}, {"id": "PH304", "name": "ห้องบรรยาย", "w": 7, "d": 10, "approx": false}, {"id": "PH305", "name": "ห้องบรรยาย", "w": 7, "d": 10, "approx": false}, {"id": "PH306", "name": "ห้องบรรยาย", "w": 11.5, "d": 8, "approx": false}, {"id": "PH307", "name": "ห้องบรรยาย", "w": 11.5, "d": 8, "approx": false}, {"id": "PH308", "name": "ห้องบรรยาย", "w": 11.5, "d": 8, "approx": false}, {"id": "PH309", "name": "ห้องบรรยาย", "w": 11.5, "d": 8, "approx": false}, {"id": "PH310", "name": "ห้องบรรยาย", "w": 7, "d": 10, "approx": false}, {"id": "PH311", "name": "ห้องบรรยาย", "w": 7, "d": 10, "approx": false}, {"id": "PH312", "name": "ห้องบรรยาย", "w": 11, "d": 8, "approx": false}, {"id": "PH313", "name": "ห้องบรรยาย", "w": 11, "d": 8, "approx": false}, {"id": "PH314", "name": "ห้องบรรยาย", "w": 11, "d": 8, "approx": false}, {"id": "WC3-1", "name": "ห้องน้ำ ฝั่งซ้าย", "w": 10, "d": 7.5, "approx": false}, {"id": "WC3-2", "name": "ห้องน้ำ ฝั่งขวา", "w": 10, "d": 7.5, "approx": false}, {"id": "WC3-3", "name": "ห้องน้ำ มุมล่างซ้าย", "w": 10.5, "d": 4, "approx": false}, {"id": "WC3-4", "name": "ห้องน้ำ มุมล่างขวา", "w": 10.5, "d": 4, "approx": false}], "4": [{"id": "PH401", "name": "ห้องปฏิบัติการอาชีวอนามัยและความปลอดภัย", "w": 10.5, "d": 24, "approx": false}, {"id": "PH402", "name": "ห้องปฏิบัติการอนามัยสิ่งแวดล้อม - 1", "w": 23, "d": 10.6, "approx": false}, {"id": "PH403", "name": "ห้องปฏิบัติการอนามัยสิ่งแวดล้อม - 2", "w": 23, "d": 10.6, "approx": false}, {"id": "PH404", "name": "ห้องปฏิบัติการเคมีพื้นฐาน", "w": 10.5, "d": 24, "approx": false}, {"id": "PH405", "name": "ห้องปฏิบัติการจุลชีววิทยา", "w": 10.5, "d": 22.7, "approx": false}, {"id": "PH406", "name": "ห้องเครื่องมือปฏิบัติการทางจุลชีววิทยา", "w": 7, "d": 8, "approx": false}, {"id": "PH407", "name": "ห้องทดสอบปฏิกิริยา - 1", "w": 7, "d": 8, "approx": false}, {"id": "PH408", "name": "ห้องทดสอบปฏิกิริยา - 2", "w": 7, "d": 8, "approx": false}, {"id": "PH409", "name": "ห้องทดสอบปฏิกิริยา - 3", "w": 7, "d": 6, "approx": false}, {"id": "PH410", "name": "ห้องเตรียมสาร - 1", "w": 5, "d": 6, "approx": false}, {"id": "PH411", "name": "ห้องพนักงานวิทยาศาสตร์", "w": 7, "d": 6, "approx": false}, {"id": "PH412", "name": "ห้องปฏิบัติการด้านโภชนาการ - 1", "w": 7, "d": 6, "approx": false}, {"id": "PH413", "name": "ห้องเตรียมสาร - 2", "w": 5, "d": 6, "approx": false}, {"id": "PH414", "name": "ห้องตรวจวิเคราะห์ - 3", "w": 7, "d": 6, "approx": false}, {"id": "PH415", "name": "ห้องตรวจวิเคราะห์ - 2", "w": 7, "d": 8, "approx": false}, {"id": "PH416", "name": "ห้องตรวจวิเคราะห์ - 1", "w": 7, "d": 8, "approx": false}, {"id": "PH417", "name": "ห้องเก็บเครื่องมือทางวิทยาศาสตร์", "w": 7, "d": 8, "approx": false}, {"id": "PH418", "name": "ห้องปฏิบัติการด้านโภชนาการ - 2", "w": 10.5, "d": 12, "approx": false}, {"id": "PH419", "name": "ห้องสาธิตโภชนา", "w": 10.5, "d": 10.7, "approx": false}, {"id": "WC4-1", "name": "ห้องน้ำ ฝั่งซ้าย", "w": 10, "d": 7.5, "approx": false}, {"id": "WC4-2", "name": "ห้องน้ำ ฝั่งขวา", "w": 10, "d": 7.5, "approx": false}], "5": [{"id": "PH501", "name": "ห้องรับรองอาจารย์พิเศษ", "w": 4.5, "d": 4, "approx": false}, {"id": "PH502", "name": "ห้องรับรองอาจารย์พิเศษ", "w": 6, "d": 4, "approx": false}, {"id": "PH503", "name": "ห้องเก็บเครื่องมือทางวิทยาศาสตร์ - 1", "w": 10.5, "d": 8.2, "approx": false}, {"id": "PH504", "name": "ห้องประชุมใหญ่ PH504", "w": 48, "d": 23.5, "approx": false}, {"id": "PH505", "name": "ห้องเก็บเครื่องมือทางวิทยาศาสตร์ - 2", "w": 10.5, "d": 8.2, "approx": false}, {"id": "PH506", "name": "ห้องเตรียมอาหาร", "w": 10.5, "d": 4.25, "approx": false}, {"id": "PH507", "name": "ห้องสัมมนา", "w": 10.5, "d": 7.6, "approx": false}, {"id": "PH508", "name": "ห้องสัมมนา", "w": 10.5, "d": 7.6, "approx": false}, {"id": "PH509", "name": "ห้องสัมมนา", "w": 10.5, "d": 7.6, "approx": false}, {"id": "PH510", "name": "ห้องสัมมนา", "w": 7.7, "d": 8.1, "approx": false}, {"id": "PH511", "name": "ห้องสัมมนา", "w": 7.7, "d": 7.3, "approx": false}, {"id": "PH512", "name": "ห้องพักนิสิตระดับบัณฑิตศึกษา - 1", "w": 8.6, "d": 3.5, "approx": false}, {"id": "PH513", "name": "ห้องพักนิสิตระดับบัณฑิตศึกษา - 2", "w": 8.6, "d": 4, "approx": false}, {"id": "PH514", "name": "ห้องพักนิสิตระดับบัณฑิตศึกษา - 3", "w": 8.6, "d": 4, "approx": false}, {"id": "PH515", "name": "ห้องพักนิสิตระดับบัณฑิตศึกษา - 4", "w": 8.6, "d": 4, "approx": false}, {"id": "PH516", "name": "ห้องสัมมนา", "w": 10.5, "d": 7.6, "approx": false}, {"id": "PH517", "name": "ห้องสัมมนา", "w": 10.5, "d": 7.6, "approx": false}, {"id": "PH518", "name": "ห้องสัมมนา", "w": 10.5, "d": 7.6, "approx": false}, {"id": "WC5-1", "name": "ห้องน้ำ ฝั่งซ้าย", "w": 10, "d": 7.5, "approx": false}, {"id": "WC5-2", "name": "ห้องน้ำ ฝั่งขวา", "w": 10, "d": 7.5, "approx": false}, {"id": "WC5-3", "name": "ห้องน้ำ มุมหน้าซ้าย", "w": 10.5, "d": 8, "approx": false}, {"id": "WC5-4", "name": "ห้องน้ำ มุมหน้าขวา", "w": 10.5, "d": 8, "approx": false}, {"id": "WC5-5", "name": "ห้องน้ำ หลังเวทีซ้าย", "w": 4, "d": 6, "approx": false}, {"id": "WC5-6", "name": "ห้องน้ำ หลังเวทีขวา", "w": 4, "d": 6, "approx": false}]};
 const DATA_URL = "https://script.google.com/macros/s/AKfycbxyfV8v9hloVlYH9LaW6gG6uyEXgzjGpZHqn7W7h62tZrksd3g5epRZQrfmZTgvQff9/exec";
+const ENTRY_URL = "https://script.google.com/macros/s/AKfycbysCFVLwEzFOT9f0XG5yU0JpOBX9wS8v1pQlPYSflAA34qhv-rxnYsqO1jt6flXMJF4/exec";
 const RISK = { 'ต่ำ': 'lo', 'ปานกลาง': 'mid', 'สูง': 'hi' };
-let risk = {};                                   // room id -> { load, risk } from the sheet
+let risk = {}, allTanks = [];                    // room id -> { load, risk }, tanks from the sheet
 const $ = id => document.getElementById(id);
 const floorsEl = $('floors'), fv = $('floorView');
 const show = (el, on) => el.toggleAttribute('hidden', !on);  // SVG elements have no .hidden property
@@ -4199,10 +4212,9 @@ function go(to) {
   level = to;
   show($('bldView'), to === 'building'); show($('summary'), to === 'building'); show($('tools'), to !== 'building'); show(floorsEl, to === 'floors'); show(fv, to === 'floor');
   show($('back'), to !== 'building'); show($('card'), false); show($('zoom'), to === 'floor'); show($('legend'), to === 'floor' && Object.keys(risk).length > 0); show($('svcLegend'), to === 'floor');
-  if (to === 'floor') legend();
-  if (to === 'floor') resetView();
+  if (to === 'floor') { legend(); tankSummary(); resetView(); } else show($('tankBar'), false);
   fv.querySelectorAll('.room.sel').forEach(r => r.classList.remove('sel'));
-  $('hint').textContent = to === 'floor' ? 'ชั้น ' + floor + ' · แตะห้องที่ต้องการดู (ตำแหน่งตามป้ายผังตึก)' : HINT[to];
+  $('hint').textContent = to === 'floor' ? 'ชั้น ' + floor + ' · แตะห้องหรือไอคอนถังดับเพลิงเพื่อดูข้อมูล' : HINT[to];
   floorsEl.classList.remove('open');
   if (to === 'floors') requestAnimationFrame(() => requestAnimationFrame(() => floorsEl.classList.add('open')));
 }
@@ -4265,39 +4277,83 @@ summary();
 // no data or no network: the map still works, rooms just keep their plain colour
 if (DATA_URL) fetch(DATA_URL + (DATA_URL.includes('?') ? '&' : '?') + 'json=1').then(r => r.json())
   .then(d => { applyRisk(d.rooms); drawTanks(d.tanks || []); }).catch(() => {});
-// extinguisher pins from the sheet tab ถังดับเพลิง (x, y in plan metres); amber = never checked, over 6 months, or failed
+// extinguisher pins from the sheet tab ถังดับเพลิง (x, y in plan metres)
 const FV = {"K": 12.0, "OX": 62, "OY": 130, "TILT": 0.6}, NS = 'http://www.w3.org/2000/svg';
 const thDate = s => s ? new Date(s + 'T00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-function tankDue(t) {
-  if (!t.last || t.result === 'ต้องแก้ไข') return true;
-  const due = new Date(t.last + 'T00:00'); due.setMonth(due.getMonth() + 6); return due < new Date();
+function tankNextDate(t) {
+  if (!t.last) return null;
+  const due = new Date(t.last + 'T00:00'); due.setMonth(due.getMonth() + 6); return due;
+}
+function tankState(t) {
+  if (t.result === 'ต้องแก้ไข') return 'bad';
+  if (!t.last) return 'due';
+  return tankNextDate(t) < new Date() ? 'due' : 'ok';
+}
+function tankSummary() {
+  const bar = $('tankBar'), list = allTanks.filter(t => String(t.floor) === String(floor));
+  if (!list.length) { show(bar, false); return; }
+  const ok = list.filter(t => tankState(t) === 'ok').length;
+  const bad = list.filter(t => tankState(t) === 'bad').length;
+  const due = list.length - ok - bad;
+  bar.innerHTML = '<span><strong>ถังดับเพลิงชั้น ' + floor + ':</strong> ทั้งหมด ' + list.length + ' ถัง</span>' +
+    '<span>ผ่าน <strong>' + ok + '</strong></span>' +
+    '<span>รอตรวจ/เลยกำหนด <strong>' + due + '</strong></span>' +
+    (bad ? '<span style="color:#cf3b2b">ต้องแก้ไข <strong>' + bad + '</strong></span>' : '');
+  show(bar, true);
 }
 function drawTanks(tanks) {
+  allTanks = tanks || [];
   fv.querySelectorAll('.tank').forEach(g => g.remove());
-  for (const t of tanks) {
+  const COL = { ok: '#2f8f5b', due: '#e68a00', bad: '#cf3b2b' };
+  for (const t of allTanks) {
     const x = parseFloat(t.x), y = parseFloat(t.y), view = fv.querySelector('.fview[data-floor="' + t.floor + '"]');
     if (!isFinite(x) || !isFinite(y) || !view) continue;
-    const g = document.createElementNS(NS, 'g'), c = document.createElementNS(NS, 'circle'), tx = document.createElementNS(NS, 'text');
-    const sx = FV.OX + x * FV.K, sy = FV.OY + (y * FV.TILT - 1.4) * FV.K;
+    const g = document.createElementNS(NS, 'g'), c = document.createElementNS(NS, 'circle'), ic = document.createElementNS(NS, 'path');
+    const sx = FV.OX + x * FV.K, sy = FV.OY + (y * FV.TILT - 1.4) * FV.K, st = tankState(t);
     g.setAttribute('class', 'tank'); g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
-    g.setAttribute('aria-label', 'ถังดับเพลิง ' + t.id);
-    c.setAttribute('cx', sx); c.setAttribute('cy', sy); c.setAttribute('r', 7);
-    c.setAttribute('fill', tankDue(t) ? '#f0a020' : '#d8352a'); c.setAttribute('stroke', '#fff'); c.setAttribute('stroke-width', 2);
-    tx.setAttribute('x', sx); tx.setAttribute('y', sy + 3); tx.textContent = 'F';
-    g.append(c, tx); view.append(g);
+    g.setAttribute('aria-label', 'ถังดับเพลิง ' + t.id + (t.where ? ' ' + t.where : ''));
+    c.setAttribute('cx', sx); c.setAttribute('cy', sy); c.setAttribute('r', 9.5);
+    c.setAttribute('fill', COL[st]); c.setAttribute('stroke', '#fff'); c.setAttribute('stroke-width', 2);
+    // crisp mini extinguisher silhouette centered at (sx, sy)
+    ic.setAttribute('d', `M${sx-2.4},${sy-1.6} h4.8 a1.2,1.2 0 0 1 1.2,1.2 v5.2 a1,1 0 0 1 -1,1 h-5.2 a1,1 0 0 1 -1,-1 v-5.2 a1.2,1.2 0 0 1 1.2,-1.2 Z ` +
+      `M${sx-1.1},${sy-1.6} v-1.8 h2.2 v1.8 M${sx-2.6},${sy-3.6} h5.2 M${sx+1.1},${sy-3.2} l2.4,-1.2`);
+    ic.setAttribute('fill', '#fff'); ic.setAttribute('stroke', '#fff'); ic.setAttribute('stroke-width', 1.1); ic.setAttribute('stroke-linecap', 'round');
+    g.append(c, ic); view.append(g);
     act(g, () => tankCard(t));
   }
+  if (level === 'floor') tankSummary();
 }
 function tankCard(t) {
-  const card = $('card');
-  card.innerHTML = '<h2></h2><div></div><dl><div class="wide"><dt>ตรวจล่าสุด</dt><dd></dd></div></dl><p>ตรวจตามคู่มือ ข้อ 1.5 อย่างน้อยทุก 6 เดือน · บันทึกผลในเว็บกรอกข้อมูล</p>';
+  fv.querySelectorAll('.room.sel').forEach(r => r.classList.remove('sel'));
+  const card = $('card'), st = tankState(t), due = tankNextDate(t);
+  const stText = !t.last ? 'ยังไม่เคยตรวจ' : t.result === 'ต้องแก้ไข' ? 'ต้องแก้ไข' : st === 'due' ? 'เลยกำหนดตรวจ' : 'ผ่าน';
+  const stCls = st === 'ok' ? 'lo' : st === 'bad' ? 'hi' : 'mid';
+  const spec = [t.type, t.size].filter(Boolean).join(' · ') || 'ยังไม่ระบุ';
+  const lastText = t.last ? thDate(t.last) + (t.by ? ' โดย ' + t.by : '') : 'ยังไม่เคยตรวจ';
+  const nextText = due ? due.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : 'ควรตรวจรอบแรก';
+  card.innerHTML = '<h2></h2><div></div><dl>' +
+    '<div><dt>ชนิดสาร / ขนาด</dt><dd class="spec"></dd></div>' +
+    '<div><dt>สถานะล่าสุด</dt><dd class="st"></dd></div>' +
+    '<div><dt>ตรวจล่าสุด</dt><dd class="last"></dd></div>' +
+    '<div><dt>ครบกำหนดครั้งถัดไป</dt><dd class="next"></dd></div>' +
+    '</dl><div class="failWrap"></div><a class="cta" target="_blank" rel="noopener">ไปบันทึกตรวจถังนี้ ↗</a>' +
+    '<p>ตรวจตามคู่มือ ข้อ 1.5 อย่างน้อยทุก 6 เดือน</p>';
   card.querySelector('h2').textContent = 'ถังดับเพลิง ' + t.id;
-  card.querySelector('div').textContent = t.where || ('ชั้น ' + t.floor);
-  const dd = card.querySelector('dd'), b = document.createElement('span');
-  b.className = 'badge ' + (tankDue(t) ? 'mid' : 'lo');
-  b.textContent = !t.last ? 'ยังไม่เคยตรวจ' : t.result === 'ต้องแก้ไข' ? 'ต้องแก้ไข' : tankDue(t) ? 'เลยกำหนดตรวจ' : 'ผ่าน';
-  if (t.last) dd.append(thDate(t.last) + ' ');
-  dd.append(b); show(card, true);
+  card.querySelector('div').textContent = (t.where ? t.where + ' · ' : '') + 'ชั้น ' + t.floor;
+  card.querySelector('.spec').textContent = spec;
+  const b = document.createElement('span'); b.className = 'badge ' + stCls; b.textContent = stText;
+  card.querySelector('.st').append(b);
+  card.querySelector('.last').textContent = lastText;
+  card.querySelector('.next').textContent = nextText;
+  if (t.failed && t.failed.length) {
+    const box = document.createElement('div'); box.className = 'wide';
+    const dt = document.createElement('dt'); dt.textContent = 'ข้อที่ไม่ผ่าน (' + t.failed.length + ' ข้อ)';
+    const ul = document.createElement('ul'); ul.className = 'fail-list';
+    for (const f of t.failed) { const li = document.createElement('li'); li.textContent = f; ul.append(li); }
+    box.append(dt, ul); card.querySelector('dl').append(box);
+  }
+  card.querySelector('.cta').href = ENTRY_URL;
+  show(card, true);
 }
 const act = (el, fn) => {
   el.addEventListener('click', fn);
