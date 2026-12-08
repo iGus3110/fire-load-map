@@ -60,6 +60,11 @@
   #card .cta { display:inline-block; margin-top:12px; padding:9px 16px; border-radius:999px; background:var(--brand); color:#fff;
                 text-decoration:none; font-size:14px; font-weight:600; box-shadow:0 2px 8px rgba(232,83,46,.28); }
   #card .cta:hover { background:#d44622; }
+  #card .cta.alt { background:#2f6f9f; box-shadow:0 2px 8px rgba(47,111,159,.24); margin-right:8px; }
+  #card .cta.alt:hover { background:#245a82; }
+  #card .hist-pick { margin-top:12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:14px; color:var(--mute); }
+  #card .hist-pick select { flex:1; min-width:180px; font:inherit; padding:7px 10px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; color:var(--ink); }
+  #card .snap-items { margin:6px 0 0; font-size:14px; font-weight:400; color:var(--ink); white-space:pre-line; line-height:1.5; }
   #card .fail-list { margin:4px 0 0; padding-left:18px; color:#b3261e; font-size:14px; font-weight:500; }
   .rlabel { font-size:8px; font-weight:500; fill:#6b5a44; text-anchor:middle; pointer-events:none; }
   .tools { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:44px; margin:14px 0 4px; }
@@ -4193,20 +4198,55 @@ function pickRoom(g) {
   g.classList.add('sel');
   const r = ROOMS[floor].find(x => String(x.id) === g.dataset.id);
   const area = r.w && r.d ? r.w * r.d : null;
+  const rk = risk[r.id] || {}, rounds = rk.rounds || [];
   const card = $('card');
-  card.innerHTML = '<h2></h2><div></div><dl>' +
+  card.innerHTML = '<h2></h2><div></div>' +
+    '<div class="hist-pick" hidden><label for="rHistSel">ดูข้อมูลรอบตรวจ:</label><select id="rHistSel"></select></div>' +
+    '<dl>' +
     '<div><dt>ชั้น</dt><dd>' + floor + '</dd></div>' +
     '<div><dt>พื้นที่</dt><dd>' + fmt(area) + ' ตร.ม.</dd></div>' +
     '<div class="wide"><dt>ขนาด</dt><dd>' + fmt(r.w) + ' × ' + fmt(r.d) + ' ม.</dd></div>' +
-    '<div class="wide"><dt>ไฟโหลด</dt><dd></dd></div></dl>' +
+    '<div class="wide"><dt>ไฟโหลด</dt><dd class="rLoad"></dd></div>' +
+    '<div class="wide"><dt>วันที่ตรวจ</dt><dd class="rDate"></dd></div>' +
+    '<div class="wide rItemsBox" hidden><dt>รายการของตอนตรวจรอบนี้</dt><dd class="snap-items"></dd></div>' +
+    '</dl>' +
     (r.approx ? '<p>ไม่มีห้องนี้บนป้ายผังตึก ตำแหน่งบนแผนที่เป็นค่าประมาณ</p>' : '');
-  card.querySelector('h2').textContent = r.id;          // textContent: names come from the spreadsheet
+  card.querySelector('h2').textContent = r.id;
   card.querySelector('div').textContent = r.name;
-  const dd = card.querySelector('.wide:last-child dd'), rk = risk[r.id], b = document.createElement('span');
-  b.className = 'badge ' + (rk ? RISK[rk.risk] || '' : '');
-  b.textContent = rk ? rk.risk : 'ยังไม่มีข้อมูลสิ่งของ';
-  if (rk) dd.append(rk.load + ' MJ/ตร.ม. ');       // textContent-safe: values come from the sheet
-  dd.append(b);
+
+  function renderRoomState(idx) {
+    const rd = idx >= 0 ? rounds[idx] : null;
+    const ld = rd ? rd.load : rk.load, rs = rd ? rd.risk : rk.risk;
+    const dt = rd ? rd.date : rk.last, by = rd ? rd.by : rk.by;
+    const dd = card.querySelector('.rLoad'); dd.textContent = '';
+    const b = document.createElement('span');
+    b.className = 'badge ' + (rs ? RISK[rs] || '' : '');
+    b.textContent = rs || 'ยังไม่มีข้อมูลสิ่งของ';
+    if (ld) dd.append(ld + ' MJ/ตร.ม. ');
+    dd.append(b);
+    card.querySelector('.rDate').textContent = dt ? thDate(dt) + (by ? ' โดย ' + by : '') : 'ยังไม่เคยบันทึกรอบตรวจ';
+    const ib = card.querySelector('.rItemsBox');
+    if (rd) {
+      ib.hidden = false;
+      ib.querySelector('.snap-items').textContent = (rd.energy ? 'พลังงานรวม ' + rd.energy + ' MJ\n' : '') +
+        (rd.items ? rd.items.split('; ').join('\n') : 'ไม่มีรายการของ');
+    } else {
+      ib.hidden = true;
+    }
+  }
+
+  if (rounds.length) {
+    const wrap = card.querySelector('.hist-pick'), sel = card.querySelector('#rHistSel');
+    wrap.hidden = false;
+    const o0 = document.createElement('option'); o0.value = '-1'; o0.textContent = 'ข้อมูลปัจจุบัน (ล่าสุด)'; sel.append(o0);
+    rounds.forEach((x, i) => {
+      const o = document.createElement('option'); o.value = String(i);
+      o.textContent = 'ย้อนหลัง: ' + thDate(x.date) + (x.by ? ' · ' + x.by : '') + (x.risk ? ' (' + x.risk + ')' : '');
+      sel.append(o);
+    });
+    sel.onchange = () => renderRoomState(Number(sel.value));
+  }
+  renderRoomState(-1);
   show(card, true);
   card.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
@@ -4289,35 +4329,56 @@ function drawTanks(tanks) {
 }
 function tankCard(t) {
   fv.querySelectorAll('.room.sel').forEach(r => r.classList.remove('sel'));
-  const card = $('card'), st = tankState(t), due = tankNextDate(t);
-  const stText = !t.last ? 'ยังไม่เคยตรวจ' : t.result === 'ต้องแก้ไข' ? 'ต้องแก้ไข' : st === 'due' ? 'เลยกำหนดตรวจ' : 'ผ่าน';
-  const stCls = st === 'ok' ? 'lo' : st === 'bad' ? 'hi' : 'mid';
+  const checks = t.checks && t.checks.length ? t.checks : (t.last ? [{ date: t.last, by: t.by, result: t.result, photo: t.photo, note: t.note }] : []);
   const spec = [t.type, t.size].filter(Boolean).join(' · ') || 'ยังไม่ระบุ';
-  const lastText = t.last ? thDate(t.last) + (t.by ? ' โดย ' + t.by : '') : 'ยังไม่เคยตรวจ';
-  const nextText = due ? due.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : 'ควรตรวจรอบแรก';
-  card.innerHTML = '<h2></h2><div></div><dl>' +
+  const card = $('card');
+  card.innerHTML = '<h2></h2><div></div>' +
+    '<div class="hist-pick" hidden><label for="tHistSel">ดูประวัติการตรวจ:</label><select id="tHistSel"></select></div>' +
+    '<dl>' +
     '<div><dt>ชนิดสาร / ขนาด</dt><dd class="spec"></dd></div>' +
-    '<div><dt>สถานะล่าสุด</dt><dd class="st"></dd></div>' +
-    '<div><dt>ตรวจล่าสุด</dt><dd class="last"></dd></div>' +
+    '<div><dt>ผลการตรวจ</dt><dd class="st"></dd></div>' +
+    '<div><dt>วันที่ตรวจ / ผู้ตรวจ</dt><dd class="last"></dd></div>' +
     '<div><dt>ครบกำหนดครั้งถัดไป</dt><dd class="next"></dd></div>' +
-    '</dl><div class="failWrap"></div><a class="cta" target="_blank" rel="noopener">ไปบันทึกตรวจถังนี้ ↗</a>' +
-    '<p>ตรวจตามคู่มือ ข้อ 1.5 อย่างน้อยทุก 6 เดือน</p>';
+    '<div class="wide tNoteBox" hidden><dt>หมายเหตุ</dt><dd class="snap-items"></dd></div>' +
+    '</dl><div class="tBtns"><a class="cta alt tPhotoBtn" hidden target="_blank" rel="noopener">ดูรูปเอกสารเช็กลิสต์ ↗</a>' +
+    '<a class="cta tGoBtn" target="_blank" rel="noopener">ไปบันทึกตรวจถังนี้ ↗</a></div>' +
+    '<p>ตรวจตามคู่มืออย่างน้อยทุก 6 เดือน</p>';
   card.querySelector('h2').textContent = 'ถังดับเพลิง ' + t.id;
   card.querySelector('div').textContent = (t.where ? t.where + ' · ' : '') + 'ชั้น ' + t.floor;
   card.querySelector('.spec').textContent = spec;
-  const b = document.createElement('span'); b.className = 'badge ' + stCls; b.textContent = stText;
-  card.querySelector('.st').append(b);
-  card.querySelector('.last').textContent = lastText;
-  card.querySelector('.next').textContent = nextText;
-  if (t.failed && t.failed.length) {
-    const box = document.createElement('div'); box.className = 'wide';
-    const dt = document.createElement('dt'); dt.textContent = 'ข้อที่ไม่ผ่าน (' + t.failed.length + ' ข้อ)';
-    const ul = document.createElement('ul'); ul.className = 'fail-list';
-    for (const f of t.failed) { const li = document.createElement('li'); li.textContent = f; ul.append(li); }
-    box.append(dt, ul); card.querySelector('dl').append(box);
+  card.querySelector('.tGoBtn').href = ENTRY_URL;
+
+  function renderCheck(idx) {
+    const c = checks[idx] || null;
+    const due = c && c.date ? (() => { const d = new Date(c.date + 'T00:00'); d.setMonth(d.getMonth() + 6); return d; })() : null;
+    const isLatest = idx === 0;
+    const overdue = isLatest && due && due < new Date();
+    const stText = !c ? 'ยังไม่เคยตรวจ' : c.result === 'ต้องแก้ไข' ? 'ต้องแก้ไข' : overdue ? 'เลยกำหนดตรวจ' : 'ผ่าน';
+    const stCls = !c || overdue ? 'mid' : c.result === 'ต้องแก้ไข' ? 'hi' : 'lo';
+    const stEl = card.querySelector('.st'); stEl.textContent = '';
+    const b = document.createElement('span'); b.className = 'badge ' + stCls; b.textContent = stText;
+    stEl.append(b);
+    card.querySelector('.last').textContent = c && c.date ? thDate(c.date) + (c.by ? ' โดย ' + c.by : '') : 'ยังไม่เคยตรวจ';
+    card.querySelector('.next').textContent = due ? due.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : 'ควรตรวจรอบแรก';
+    const nb = card.querySelector('.tNoteBox');
+    if (c && c.note) { nb.hidden = false; nb.querySelector('.snap-items').textContent = c.note; } else nb.hidden = true;
+    const pb = card.querySelector('.tPhotoBtn');
+    if (c && c.photo) { pb.href = c.photo; pb.hidden = false; } else pb.hidden = true;
   }
-  card.querySelector('.cta').href = ENTRY_URL;
+
+  if (checks.length > 1) {
+    const wrap = card.querySelector('.hist-pick'), sel = card.querySelector('#tHistSel');
+    wrap.hidden = false;
+    checks.forEach((c, i) => {
+      const o = document.createElement('option'); o.value = String(i);
+      o.textContent = (i === 0 ? 'ล่าสุด: ' : 'ย้อนหลัง: ') + thDate(c.date) + (c.by ? ' · ' + c.by : '') + (c.result ? ' (' + c.result + ')' : '');
+      sel.append(o);
+    });
+    sel.onchange = () => renderCheck(Number(sel.value));
+  }
+  renderCheck(0);
   show(card, true);
+  card.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
 const act = (el, fn) => {
   el.addEventListener('click', fn);
