@@ -44,7 +44,7 @@
   .badge.lo { background:#2f8f5b; color:#fff; } .badge.mid { background:#c98a0c; color:#fff; } .badge.hi { background:#cf3b2b; color:#fff; }
   .slabel { font-size:7px; font-weight:600; fill:#4d6b80; text-anchor:middle; pointer-events:none; }
   .slabel.fire_stair { fill:#1f7a3a; } .slabel.lift { fill:#5e5277; } .slabel.stair { fill:#8a6a3c; }
-  .tank { cursor:pointer; outline:none; filter:drop-shadow(0 1.5px 2px rgba(30,45,60,.32)); }
+  .tank { cursor:pointer; outline:none; }
   .tank circle { transition:transform .15s, stroke-width .15s; transform-box:fill-box; transform-origin:center; }
   .tank:hover circle, .tank:focus-visible circle { stroke:#1f2d3d; stroke-width:2.5; transform:scale(1.16); }
   .tank path { pointer-events:none; }
@@ -4277,9 +4277,13 @@ function summary() {
     : 'ทั้งหมด ' + all.length + ' ห้อง · สีขึ้นเมื่อกรอกข้อมูลสิ่งของในห้องแล้ว';
 }
 summary();
-// no data or no network: the map still works, rooms just keep their plain colour
+// instant paint from localStorage cache, then refresh silently from the sheet
+try {
+  const cached = JSON.parse(localStorage.getItem('fireload_map_v2') || 'null');
+  if (cached) { applyRisk(cached.rooms); drawTanks(cached.tanks || []); }
+} catch (_) {}
 if (DATA_URL) fetch(DATA_URL + (DATA_URL.includes('?') ? '&' : '?') + 'json=1').then(r => r.json())
-  .then(d => { applyRisk(d.rooms); drawTanks(d.tanks || []); }).catch(() => {});
+  .then(d => { applyRisk(d.rooms); drawTanks(d.tanks || []); try { localStorage.setItem('fireload_map_v2', JSON.stringify(d)); } catch (_) {} }).catch(() => {});
 // extinguisher pins from the sheet tab ถังดับเพลิง (x, y in plan metres)
 const FV = {"K": 12.0, "OX": 62, "OY": 130, "TILT": 0.6}, NS = 'http://www.w3.org/2000/svg';
 const thDate = s => s ? new Date(s + 'T00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
