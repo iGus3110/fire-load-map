@@ -1477,16 +1477,16 @@
 <text x="875.0" y="160.4" class="rlabel">PH127</text>
 <text x="875.0" y="232.4" class="rlabel">PH128</text>
 <text x="875.0" y="290.0" class="rlabel">PH129</text>
-<text x="248.0" y="345.8" class="rlabel">PH116_1</text>
-<text x="300.5" y="345.8" class="rlabel">PH116_2</text>
-<text x="251.0" y="380.0" class="rlabel">PH116_3</text>
+<text x="248.0" y="345.8" class="rlabel">PH116</text>
+<text x="300.5" y="345.8" class="rlabel">PH116</text>
+<text x="251.0" y="380.0" class="rlabel">PH116</text>
 <text x="354.5" y="345.8" class="rlabel">PH120</text>
 <text x="407.0" y="345.8" class="rlabel">PH119</text>
 <text x="366.5" y="380.0" class="rlabel">PH117</text>
 <text x="411.5" y="380.0" class="rlabel">PH118</text>
-<text x="593.0" y="363.8" class="rlabel">PH130_1</text>
-<text x="653.0" y="363.8" class="rlabel">PH130_2</text>
-<text x="729.5" y="363.8" class="rlabel">PH130_3</text>
+<text x="593.0" y="363.8" class="rlabel">PH130</text>
+<text x="653.0" y="363.8" class="rlabel">PH130</text>
+<text x="729.5" y="363.8" class="rlabel">PH130</text>
 <text x="125.0" y="434.0" class="rlabel">PH115</text>
 <text x="125.0" y="477.2" class="rlabel">PH114</text>
 <text x="125.0" y="522.2" class="rlabel">PH113</text>
@@ -1499,14 +1499,12 @@
 <text x="380.0" y="572.6" class="rlabel">PH107</text>
 <text x="428.0" y="572.6" class="rlabel">PH106</text>
 <text x="545.0" y="572.6" class="rlabel">PH104</text>
-<text x="605.0" y="572.6" class="rlabel">PH103_1</text>
-<text x="671.0" y="572.6" class="rlabel">PH103_2</text>
+<text x="605.0" y="572.6" class="rlabel">PH103</text>
+<text x="671.0" y="572.6" class="rlabel">PH103</text>
 <text x="740.0" y="572.6" class="rlabel">PH102</text>
 <text x="122.0" y="331.4" class="rlabel">ห้องน้ำ WC1-1</text>
 <text x="878.0" y="331.4" class="rlabel">ห้องน้ำ WC1-2</text>
 <text x="875.0" y="569.0" class="rlabel">ห้องน้ำ WC1-3</text>
-<text x="311.0" y="380.0" class="rlabel">CONSULT1</text>
-<text x="500.0" y="452.0" class="rlabel">HALL1</text>
 <text x="144.5" y="374.6" class="slabel lift">ลิฟต์</text>
 <text x="855.5" y="374.6" class="slabel lift">ลิฟต์</text>
 <text x="86.0" y="383.6" class="slabel fire_stair">ทางหนีไฟ</text>
@@ -1893,7 +1891,6 @@
 <text x="872.0" y="506.0" class="rlabel">PH201</text>
 <text x="122.0" y="331.4" class="rlabel">ห้องน้ำ WC2-1</text>
 <text x="878.0" y="331.4" class="rlabel">ห้องน้ำ WC2-2</text>
-<text x="287.0" y="390.8" class="rlabel">LOBBY2</text>
 <text x="144.5" y="374.6" class="slabel lift">ลิฟต์</text>
 <text x="855.5" y="374.6" class="slabel lift">ลิฟต์</text>
 <text x="86.0" y="383.6" class="slabel fire_stair">ทางหนีไฟ</text>
@@ -4241,8 +4238,8 @@ function pickRoom(g) {
     '<div class="wide rItemsBox" hidden><dt>รายการของตอนตรวจรอบนี้</dt><dd class="snap-items"></dd></div>' +
     '</dl>' +
     (r.approx ? '<p>ไม่มีห้องนี้บนป้ายผังตึก ตำแหน่งบนแผนที่เป็นค่าประมาณ</p>' : '');
-  card.querySelector('h2').textContent = r.id;
-  card.querySelector('div').textContent = r.name;
+  card.querySelector('h2').textContent = /^PH/.test(r.id) ? String(r.id).replace(/_\d+$/, '') : r.name;
+  card.querySelector('div').textContent = /^PH/.test(r.id) ? r.name : '';
 
   function renderRoomState(idx) {
     const rd = idx >= 0 ? rounds[idx] : null;
@@ -4308,13 +4305,17 @@ function summary() {
     : 'ทั้งหมด ' + all.length + ' ห้อง · สีขึ้นเมื่อกรอกข้อมูลสิ่งของในห้องแล้ว';
 }
 summary();
+function applyNames(names) {   // names edited in the entry form override the ones baked in at build time
+  if (!names) return;
+  for (const f in ROOMS) for (const r of ROOMS[f]) if (names[r.id]) r.name = names[r.id];
+}
 // instant paint from localStorage cache, then refresh silently from the sheet
 try {
   const cached = JSON.parse(localStorage.getItem('fireload_map_v2') || 'null');
-  if (cached) { applyRisk(cached.rooms); drawTanks(cached.tanks || []); }
+  if (cached) { applyNames(cached.names); applyRisk(cached.rooms); drawTanks(cached.tanks || []); }
 } catch (_) {}
 if (DATA_URL) fetch(DATA_URL + (DATA_URL.includes('?') ? '&' : '?') + 'json=1').then(r => r.json())
-  .then(d => { applyRisk(d.rooms); drawTanks(d.tanks || []); try { localStorage.setItem('fireload_map_v2', JSON.stringify(d)); } catch (_) {} }).catch(() => {});
+  .then(d => { applyNames(d.names); applyRisk(d.rooms); drawTanks(d.tanks || []); try { localStorage.setItem('fireload_map_v2', JSON.stringify(d)); } catch (_) {} }).catch(() => {});
 // extinguisher pins from the sheet tab ถังดับเพลิง (x, y in plan metres)
 const FV = {"K": 12.0, "OX": 62, "OY": 130, "TILT": 0.6}, NS = 'http://www.w3.org/2000/svg';
 const thDate = s => s ? new Date(s + 'T00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
